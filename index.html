@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile - Dinesh S</title>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --accent-color: #2563eb;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .profile-card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1.5rem;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0 auto 1rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        dl {
+            margin: 0;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 1rem;
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        dd {
+            margin: 0;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        @media (max-width: 480px) {
+            dl {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+
+            dt {
+                margin-top: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <article class="profile-card" aria-labelledby="profile-name">
+            <div class="profile-header">
+                <div class="profile-avatar" aria-hidden="true">DS</div>
+                <h1 id="profile-name">Dinesh S</h1>
+                <p class="subtitle">Student Profile</p>
+            </div>
+
+            <dl>
+                <dt>Register No.</dt>
+                <dd>24MCR020</dd>
+
+                <dt>Department</dt>
+                <dd>MCA</dd>
+
+                <dt>Favorite Topic</dt>
+                <dd>AI</dd>
+
+                <dt>Mobile Model</dt>
+                <dd>Samsung A15</dd>
+            </dl>
+        </article>
+    </main>
+</body>
+</html>
