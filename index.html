@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Student Profile Viewer">
+    <title>Student Profile</title>
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+            --accent: #2563eb;
+            --border-radius: 12px;
+            --spacing: 1.5rem;
+        }
+
+        /* Enhanced accessibility for high contrast mode */
+        @media (prefers-contrast: more) {
+            :root {
+                --text-primary: #000000;
+                --text-secondary: #1a1a1a;
+                --bg-color: #ffffff;
+                --card-bg: #ffffff;
+            }
+            .card {
+                border: 2px solid #000000;
+            }
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            margin: 0;
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        main {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: var(--spacing);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0 0 var(--spacing) 0;
+            color: var(--text-primary);
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1rem;
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: minmax(100px, 1fr) 2fr;
+            gap: 0.75rem 1.5rem;
+            margin: 0;
+            align-items: baseline;
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: capitalize;
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .loading, .error {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        .error {
+            color: #dc2626;
+            background-color: #fef2f2;
+            border-radius: 0.5rem;
+        }
+
+        /* Loading animation */
+        .spinner {
+            display: inline-block;
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 3px solid rgba(37, 99, 235, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Focus visible styles */
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <article class="card" aria-labelledby="profile-title">
+            <h1 id="profile-title">Student Profile</h1>
+            <div id="content" aria-live="polite">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading profile details...</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <script>
+        /**
+         * Cleans up the key from the text file.
+         * Handles cases like "Reg .No" -> "Reg No"
+         */
+        function cleanKey(key) {
+            return key.trim()
+                .replace(/\s+\./, '.')  // "Reg .No" -> "Reg.No"
+                .replace(/[.]/g, ' ')   // "Reg.No" -> "Reg No"
+                .replace(/\s+/g, ' ')   // Collapse spaces
+                .trim();
+        }
+
+        async function loadProfile() {
+            const contentDiv = document.getElementById('content');
+
+            try {
+                // Get filename from URL parameter or default to the standard profile
+                const params = new URLSearchParams(window.location.search);
+                // Security note: In a real backend app, we'd validate this path.
+                // Since this is client-side only fetching relative text files, scope is limited.
+                const filename = params.get('file') || '24mcr020.txt';
+
+                const response = await fetch(filename);
+
+                if (!response.ok) {
+                    throw new Error(`Failed to load data (${response.status})`);
+                }
+
+                const text = await response.text();
+                const lines = text.split('\n');
+
+                const dl = document.createElement('dl');
+                let hasData = false;
+
+                lines.forEach(line => {
+                    // Split by first colon only
+                    const parts = line.split(':');
+                    if (parts.length >= 2) {
+                        const rawKey = parts[0];
+                        const value = parts.slice(1).join(':').trim();
+
+                        if (rawKey && value) {
+                            hasData = true;
+                            const dt = document.createElement('dt');
+                            const cleanedKey = cleanKey(rawKey);
+                            dt.textContent = cleanedKey;
+
+                            const dd = document.createElement('dd');
+                            dd.textContent = value;
+
+                            dl.appendChild(dt);
+                            dl.appendChild(dd);
+
+                            // Update page title if name is found
+                            if (cleanedKey.toLowerCase() === 'name') {
+                                document.title = `${value} - Student Profile`;
+                                document.getElementById('profile-title').textContent = value;
+                            }
+                        }
+                    }
+                });
+
+                if (!hasData) {
+                    throw new Error('No valid profile data found');
+                }
+
+                // Clear loading state and show data
+                contentDiv.innerHTML = '';
+                contentDiv.appendChild(dl);
+
+            } catch (error) {
+                console.error('Profile loading error:', error);
+                contentDiv.innerHTML = `
+                    <div class="error" role="alert">
+                        <p><strong>Unable to load profile</strong></p>
+                        <p class="text-sm">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadProfile);
+        } else {
+            loadProfile();
+        }
+    </script>
+</body>
+</html>
