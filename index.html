@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom focus styles for better accessibility */
+        *:focus-visible {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+
+    <main class="w-full max-w-md bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                Student Profile
+            </h1>
+
+            <div id="profile-content" class="space-y-4">
+                <!-- Loading State -->
+                <div class="animate-pulse space-y-4">
+                    <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+                    <div class="h-4 bg-gray-200 rounded w-1/2"></div>
+                    <div class="h-4 bg-gray-200 rounded w-5/6"></div>
+                </div>
+            </div>
+
+            <div id="error-message" class="hidden mt-4 p-4 bg-red-50 text-red-700 rounded-lg text-sm">
+                Failed to load profile data.
+            </div>
+        </div>
+
+        <div class="bg-gray-50 px-6 py-4 text-xs text-gray-500 border-t border-gray-100">
+             Data source: 24mcr020.txt
+        </div>
+    </main>
+
+    <script>
+        async function loadProfile() {
+            const contentDiv = document.getElementById('profile-content');
+            const errorDiv = document.getElementById('error-message');
+
+            try {
+                const response = await fetch('24mcr020.txt');
+                if (!response.ok) throw new Error('Failed to load file');
+                const text = await response.text();
+
+                const data = parseData(text);
+                renderProfile(data, contentDiv);
+
+            } catch (err) {
+                console.error(err);
+                contentDiv.innerHTML = '';
+                errorDiv.textContent = 'Error loading profile: ' + err.message;
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        function parseData(text) {
+            const lines = text.split('\n');
+            const data = {};
+
+            lines.forEach(line => {
+                if (!line.trim()) return;
+
+                // Split by first colon
+                const parts = line.split(':');
+                if (parts.length < 2) return;
+
+                let key = parts[0].trim();
+                const value = parts.slice(1).join(':').trim();
+
+                // Normalize keys: remove spaces around dots, lower case for matching
+                // "Reg .No" -> "Reg.No"
+                key = key.replace(/\s+\./g, '.').replace(/\.\s+/g, '.');
+
+                data[key] = value;
+            });
+            return data;
+        }
+
+        function renderProfile(data, container) {
+            container.innerHTML = '';
+
+            // Define display order and labels
+            const fields = [
+                { key: 'NAME', label: 'Name' },
+                { key: 'Reg.No', label: 'Registration No', copyable: true },
+                { key: 'Dept', label: 'Department' },
+                { key: 'Fav.Topic', label: 'Favorite Topic' },
+                { key: 'Mobile model', label: 'Device' }
+            ];
+
+            const dl = document.createElement('dl');
+            dl.className = 'divide-y divide-gray-100';
+
+            fields.forEach(field => {
+                const value = data[field.key] || data[Object.keys(data).find(k => k.toLowerCase() === field.key.toLowerCase())];
+
+                if (value) {
+                    const div = document.createElement('div');
+                    div.className = 'py-3 grid grid-cols-3 gap-4 items-center';
+
+                    const dt = document.createElement('dt');
+                    dt.className = 'text-sm font-medium text-gray-500';
+                    dt.textContent = field.label;
+
+                    const dd = document.createElement('dd');
+                    dd.className = 'text-sm text-gray-900 col-span-2 font-medium flex items-center justify-between gap-2';
+
+                    const span = document.createElement('span');
+                    span.textContent = value;
+                    dd.appendChild(span);
+
+                    if (field.copyable) {
+                        const btn = createCopyButton(value, field.label);
+                        dd.appendChild(btn);
+                    }
+
+                    div.appendChild(dt);
+                    div.appendChild(dd);
+                    dl.appendChild(div);
+                }
+            });
+
+            container.appendChild(dl);
+        }
+
+        function createCopyButton(textToCopy, fieldLabel) {
+            const btn = document.createElement('button');
+            btn.className = 'group relative p-2 text-gray-400 hover:text-blue-600 rounded-full hover:bg-blue-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1';
+            btn.setAttribute('aria-label', `Copy ${fieldLabel}`);
+
+            // Copy Icon
+            const iconSvg = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+            `;
+
+            // Check Icon (for success state)
+            const checkSvg = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+            `;
+
+            btn.innerHTML = iconSvg;
+
+            // Tooltip
+            const tooltip = document.createElement('span');
+            tooltip.className = 'absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 transition-opacity pointer-events-none whitespace-nowrap';
+            tooltip.textContent = 'Copy';
+            btn.appendChild(tooltip);
+
+            // Hover events for tooltip
+            btn.addEventListener('mouseenter', () => tooltip.classList.remove('opacity-0'));
+            btn.addEventListener('mouseleave', () => {
+                tooltip.classList.add('opacity-0');
+                // Reset text after hover if it was "Copied!"
+                setTimeout(() => {
+                    if (tooltip.textContent === 'Copied!') {
+                        tooltip.textContent = 'Copy';
+                    }
+                }, 200);
+            });
+
+            btn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(textToCopy);
+
+                    // Visual feedback
+                    btn.innerHTML = checkSvg;
+                    btn.appendChild(tooltip); // Re-append tooltip as innerHTML cleared it
+
+                    tooltip.textContent = 'Copied!';
+                    tooltip.classList.remove('opacity-0');
+                    btn.setAttribute('aria-label', 'Copied successfully');
+
+                    // Reset after 2 seconds
+                    setTimeout(() => {
+                        btn.innerHTML = iconSvg;
+                        btn.appendChild(tooltip);
+                        tooltip.classList.add('opacity-0');
+                        btn.setAttribute('aria-label', `Copy ${fieldLabel}`);
+                    }, 2000);
+
+                } catch (err) {
+                    console.error('Failed to copy', err);
+                    tooltip.textContent = 'Failed to copy';
+                    tooltip.classList.remove('opacity-0');
+                }
+            });
+
+            return btn;
+        }
+
+        document.addEventListener('DOMContentLoaded', loadProfile);
+    </script>
+</body>
+</html>
