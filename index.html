@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>*:focus-visible{outline:2px solid #2563eb;outline-offset:2px}</style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4 font-sans text-slate-800">
+    <main class="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
+        <div class="p-6 sm:p-8">
+            <header class="mb-6 flex items-center gap-3">
+                <div class="p-2 bg-blue-50 rounded-full text-blue-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900">Student Profile</h1>
+            </header>
+
+            <div id="content" aria-live="polite">
+                <div id="loading" class="space-y-4 animate-pulse">
+                    <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+                    <div class="h-4 bg-slate-200 rounded w-1/2"></div>
+                </div>
+                <div id="error" class="hidden p-3 bg-red-50 text-red-700 rounded text-sm border border-red-100"></div>
+                <dl id="data" class="hidden divide-y divide-slate-100"></dl>
+            </div>
+        </div>
+        <footer class="bg-slate-50 px-6 py-3 text-xs text-slate-400 border-t border-slate-100 text-center">
+            Source: <code id="source-file" class="bg-slate-100 px-1 rounded text-slate-500"></code>
+        </footer>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const dataEl = document.getElementById('data');
+
+            // Get file from query param ?id=24mcr020, default to 24mcr020
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id') || '24mcr020';
+            const file = id.endsWith('.txt') ? id : `${id}.txt`;
+            document.getElementById('source-file').textContent = file;
+
+            try {
+                const res = await fetch(file);
+                if (!res.ok) throw new Error(`Status ${res.status}`);
+                const text = await res.text();
+
+                const profile = {};
+                text.split('\n').forEach(line => {
+                    const [k, ...v] = line.split(':');
+                    if (k && v.length) profile[k.trim().replace(/\s+\./g, '.').toLowerCase()] = v.join(':').trim();
+                });
+
+                const fields = [
+                    { k: 'name', l: 'Name' },
+                    { k: 'reg.no', l: 'Registration No', copy: 1 },
+                    { k: 'dept', l: 'Department' },
+                    { k: 'fav.topic', l: 'Favorite Topic' },
+                    { k: 'mobile model', l: 'Device' }
+                ];
+
+                fields.forEach(f => {
+                    const val = profile[f.k];
+                    if (val) {
+                        const div = document.createElement('div');
+                        div.className = 'py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4';
+                        div.innerHTML = `<dt class="text-sm font-medium text-slate-500">${f.l}</dt>
+                            <dd class="text-sm font-semibold text-slate-900 sm:col-span-2 flex items-center gap-2">
+                                <span>${val}</span>
+                                ${f.copy ? `<button onclick="copy('${val}', this)" aria-label="Copy ${f.l}" class="text-slate-400 hover:text-blue-600 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                </button>` : ''}
+                            </dd>`;
+                        dataEl.appendChild(div);
+                    }
+                });
+
+                loading.classList.add('hidden');
+                dataEl.classList.remove('hidden');
+            } catch (e) {
+                loading.classList.add('hidden');
+                error.textContent = 'Failed to load profile.';
+                error.classList.remove('hidden');
+            }
+        });
+
+        function copy(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`;
+                btn.setAttribute('aria-label', 'Copied');
+                setTimeout(() => {
+                    btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>`;
+                    btn.setAttribute('aria-label', 'Copy Registration No');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
