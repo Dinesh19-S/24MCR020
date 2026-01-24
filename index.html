@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Profile Viewer</title>
+  <style>
+    :root {
+      --bg-color: #f9fafb;
+      --card-bg: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --accent-color: #2563eb;
+      --border-color: #e5e7eb;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .profile-card {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: var(--text-primary);
+      text-align: center;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 1rem;
+    }
+
+    .info-group {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .value {
+      font-size: 1.125rem;
+      color: var(--text-primary);
+      padding: 0.5rem;
+      background-color: #f3f4f6;
+      border-radius: 6px;
+    }
+
+    .error {
+      color: #dc2626;
+      text-align: center;
+      padding: 1rem;
+      background-color: #fee2e2;
+      border-radius: 6px;
+    }
+
+    .loading {
+      text-align: center;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="app" class="profile-card" aria-live="polite">
+      <div class="loading">Loading profile...</div>
+    </div>
+  </main>
+
+  <script>
+    async function fetchProfile() {
+      const app = document.getElementById('app');
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id') || '24mcr020';
+        // Sanitize ID to prevent directory traversal or other issues (basic alpha-numeric check)
+        if (!/^[a-zA-Z0-9]+$/.test(id)) {
+          throw new Error('Invalid Profile ID format');
+        }
+
+        const response = await fetch(`${id}.txt`);
+        if (!response.ok) {
+          throw new Error(`Profile not found (ID: ${id})`);
+        }
+        const text = await response.text();
+        renderProfile(text);
+      } catch (error) {
+        app.innerHTML = `<div class="error" role="alert">Error: ${error.message}. Please check the URL or ensure the server is running.</div>`;
+      }
+    }
+
+    function renderProfile(text) {
+      const lines = text.split('\n').filter(line => line.trim() !== '');
+      const data = {};
+
+      lines.forEach(line => {
+        // Split by the first colon only
+        const parts = line.split(':');
+        if (parts.length >= 2) {
+          const key = parts[0].trim().replace(/\s+\./, '.'); // Normalize "Reg .No" to "Reg.No" if needed
+          const value = parts.slice(1).join(':').trim();
+          data[key] = value;
+        }
+      });
+
+      const app = document.getElementById('app');
+
+      // Mapping keys to friendly labels
+      const labelMap = {
+        'NAME': 'Student Name',
+        'Reg .No': 'Register Number',
+        'Reg.No': 'Register Number',
+        'Dept': 'Department',
+        'Fav .Topic': 'Favorite Topic',
+        'Fav.Topic': 'Favorite Topic',
+        'Mobile model': 'Device Model'
+      };
+
+      // Clear loading state
+      app.innerHTML = '';
+
+      const title = document.createElement('h1');
+      title.textContent = 'Student Profile';
+      app.appendChild(title);
+
+      for (const [key, value] of Object.entries(data)) {
+        const friendlyLabel = labelMap[key] || key;
+        const safeKey = key.replace(/[^a-zA-Z0-9]/g, '-');
+
+        const group = document.createElement('div');
+        group.className = 'info-group';
+
+        const label = document.createElement('span');
+        label.className = 'label';
+        label.id = `label-${safeKey}`;
+        label.textContent = friendlyLabel;
+
+        const val = document.createElement('span');
+        val.className = 'value';
+        val.setAttribute('aria-labelledby', `label-${safeKey}`);
+        val.textContent = value;
+
+        group.appendChild(label);
+        group.appendChild(val);
+        app.appendChild(group);
+      }
+    }
+
+    fetchProfile();
+  </script>
+</body>
+</html>
