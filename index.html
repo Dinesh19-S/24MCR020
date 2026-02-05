@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Profile Viewer</title>
+  <style>
+    :root {
+      --bg-color: #f9fafb;
+      --card-bg: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --accent-color: #2563eb;
+      --border-color: #e5e7eb;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    main {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .profile-card {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      padding: 2rem;
+      border: 1px solid var(--border-color);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: var(--text-primary);
+      text-align: center;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 1rem;
+    }
+
+    /* Description List Styles */
+    dl {
+      margin: 0;
+    }
+
+    .info-group {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    dt.label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    dd.value {
+      font-size: 1.125rem;
+      color: var(--text-primary);
+      padding: 0.5rem;
+      background-color: #f3f4f6;
+      border-radius: 6px;
+      margin-inline-start: 0; /* Reset default dd margin */
+    }
+
+    .error {
+      color: #dc2626;
+      text-align: center;
+      padding: 1rem;
+      background-color: #fee2e2;
+      border-radius: 6px;
+    }
+
+    .loading {
+      text-align: center;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .search-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 0.75rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 1rem;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--accent-color);
+      outline-offset: -1px;
+    }
+
+    .search-button {
+      padding: 0.75rem 1.25rem;
+      background-color: var(--accent-color);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .search-button:hover {
+      opacity: 0.9;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    /* Palette: Search Shortcut Styles */
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+    }
+
+    .shortcut-hint {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background-color: #f3f4f6;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .search-input:focus + .shortcut-hint,
+    .search-input:not(:placeholder-shown) + .shortcut-hint {
+      display: none;
+    }
+
+    /* Palette: Copy Button */
+    .copy-btn {
+      background: none;
+      border: none;
+      padding: 4px;
+      margin-left: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.2s;
+      vertical-align: middle;
+    }
+
+    .copy-btn:hover {
+      background-color: #e5e7eb;
+      color: var(--accent-color);
+    }
+
+    .copy-btn svg {
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="profile-card">
+      <form id="search-form" class="search-form" role="search">
+        <label for="profile-id" class="sr-only">Student ID</label>
+        <div class="input-wrapper">
+          <input type="search" id="profile-id" class="search-input" placeholder="Enter ID (e.g., 24mcr020)" required pattern="[a-zA-Z0-9]+" autocorrect="off" autocapitalize="off" spellcheck="false" aria-keyshortcuts="/">
+          <kbd class="shortcut-hint" aria-hidden="true">/</kbd>
+        </div>
+        <button type="submit" class="search-button">View</button>
+      </form>
+      <div id="app" aria-live="polite">
+        <div class="loading">Loading profile...</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Global keyboard shortcut
+    document.addEventListener('keydown', (e) => {
+      // Focus search on '/'
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('profile-id').focus();
+      }
+    });
+
+    // Search handling
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('profile-id').value.trim();
+      if (id) {
+        const url = new URL(window.location);
+        url.searchParams.set('id', id);
+        window.history.pushState({}, '', url);
+
+        // UX: Loading state
+        const btn = document.querySelector('.search-button');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Searching...';
+
+        fetchProfile().finally(() => {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        });
+      }
+    });
+
+    // Handle back/forward navigation
+    window.addEventListener('popstate', () => {
+      fetchProfile();
+    });
+
+    async function copyToClipboard(text, button) {
+      try {
+        await navigator.clipboard.writeText(text);
+
+        // Visual feedback
+        const originalIcon = button.innerHTML;
+        const originalLabel = button.getAttribute('aria-label');
+
+        // Checkmark icon
+        button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        button.setAttribute('aria-label', 'Copied!');
+        button.style.color = '#10b981'; // Success green
+
+        setTimeout(() => {
+          button.innerHTML = originalIcon;
+          button.setAttribute('aria-label', originalLabel);
+          button.style.color = '';
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy:', err);
+      }
+    }
+
+    async function fetchProfile() {
+      const app = document.getElementById('app');
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id') || '24mcr020';
+
+        // Sync input with URL
+        document.getElementById('profile-id').value = id;
+
+        // Sanitize ID to prevent directory traversal or other issues (basic alpha-numeric check)
+        if (!/^[a-zA-Z0-9]+$/.test(id)) {
+          throw new Error('Invalid Profile ID format');
+        }
+
+        // UX: Clear previous content and show loading
+        app.innerHTML = '<div class="loading">Loading profile...</div>';
+        document.title = 'Student Profile Viewer';
+
+        const response = await fetch(`${id}.txt`);
+        if (!response.ok) {
+          throw new Error(`Profile not found (ID: ${id})`);
+        }
+        const text = await response.text();
+        renderProfile(text);
+      } catch (error) {
+        app.innerHTML = `<div class="error" role="alert">Error: ${error.message}. Please check the URL or ensure the server is running.</div>`;
+      }
+    }
+
+    function renderProfile(text) {
+      const lines = text.split('\n').filter(line => line.trim() !== '');
+      const data = {};
+
+      lines.forEach(line => {
+        // Split by the first colon only
+        const parts = line.split(':');
+        if (parts.length >= 2) {
+          const key = parts[0].trim().replace(/\s+\./, '.'); // Normalize "Reg .No" to "Reg.No" if needed
+          const value = parts.slice(1).join(':').trim();
+          data[key] = value;
+        }
+      });
+
+      const app = document.getElementById('app');
+
+      // Mapping keys to friendly labels
+      const labelMap = {
+        'NAME': 'Student Name',
+        'Reg .No': 'Register Number',
+        'Reg.No': 'Register Number',
+        'Dept': 'Department',
+        'Fav .Topic': 'Favorite Topic',
+        'Fav.Topic': 'Favorite Topic',
+        'Mobile model': 'Device Model'
+      };
+
+      // Clear loading state
+      app.innerHTML = '';
+
+      // Update document title for UX
+      if (data['NAME']) {
+        document.title = `${data['NAME']} - Student Profile`;
+      } else {
+        document.title = 'Student Profile Viewer';
+      }
+
+      const title = document.createElement('h1');
+      title.textContent = 'Student Profile';
+      app.appendChild(title);
+
+      const dl = document.createElement('dl');
+
+      for (const [key, value] of Object.entries(data)) {
+        const friendlyLabel = labelMap[key] || key;
+        // const safeKey = key.replace(/[^a-zA-Z0-9]/g, '-');
+
+        const group = document.createElement('div');
+        group.className = 'info-group';
+
+        const dt = document.createElement('dt');
+        dt.className = 'label';
+        dt.textContent = friendlyLabel;
+
+        const dd = document.createElement('dd');
+        dd.className = 'value';
+        dd.textContent = value;
+
+        // Palette: Add Copy button for Register Number
+        if (friendlyLabel === 'Register Number') {
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'copy-btn';
+          copyBtn.setAttribute('aria-label', `Copy ${friendlyLabel}`);
+          copyBtn.title = 'Copy to clipboard';
+          // Copy icon
+          copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-copy"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2-2v1"></path></svg>`;
+
+          copyBtn.onclick = () => copyToClipboard(value, copyBtn);
+          dd.appendChild(copyBtn);
+        }
+
+        group.appendChild(dt);
+        group.appendChild(dd);
+        dl.appendChild(group);
+      }
+      app.appendChild(dl);
+    }
+
+    fetchProfile();
+  </script>
+</body>
+</html>
